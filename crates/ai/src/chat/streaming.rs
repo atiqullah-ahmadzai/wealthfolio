@@ -99,6 +99,7 @@ pub(super) async fn spawn_chat_stream<E: AiEnvironment + 'static>(
     initial_title: Option<String>,
     is_new_thread: bool,
     thinking_override: Option<bool>,
+    system_prompt_override: Option<String>,
     prior_attachment_content_unavailable: bool,
     working_context: ChatWorkingContext,
 ) -> Result<(), AiError> {
@@ -132,7 +133,12 @@ pub(super) async fn spawn_chat_stream<E: AiEnvironment + 'static>(
     // The preamble holds only what stays the same for the thread, so providers
     // can serve it from their prompt cache. What changes from turn to turn
     // goes at the end of the user's message instead.
-    let mut preamble = crate::SYSTEM_PROMPT.trim().to_string();
+    let mut preamble = system_prompt_override
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| crate::SYSTEM_PROMPT.trim())
+        .to_string();
 
     let base_currency = env.base_currency();
     let user_time = user_time_context(env.as_ref());

@@ -48,6 +48,7 @@ pub mod portfolio;
 pub mod portfolios;
 pub mod settings;
 pub mod spending;
+pub mod studio;
 pub mod sync;
 pub mod taxonomies;
 

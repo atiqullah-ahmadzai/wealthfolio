@@ -1,5 +1,9 @@
 import { getDynamicNavItems, subscribeToNavigationUpdates } from "@/addons/addons-runtime-context";
+import { listStudioApps } from "@/features/studio/api";
+import { subscribeStudioAppsChanged } from "@/features/studio/studio-events";
+import type { StudioAppRecord } from "@/features/studio/types";
 import { Icons } from "@wealthfolio/ui/components/ui/icons";
+import { LayoutGrid, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { getAddonNavPinKey, useAddonNavigationPins } from "./addon-navigation-pins";
@@ -72,6 +76,13 @@ function buildStaticNavigation(t: TFunction): NavigationProps {
     ],
     secondary: [
       {
+        icon: <LayoutGrid className="size-6" />,
+        title: "App Studio",
+        href: "/studio",
+        keywords: ["studio", "ai", "builder", "apps", "custom", "widgets"],
+        label: "Create custom interactive portfolio apps with AI",
+      },
+      {
         icon: <Icons.Settings className="size-6" />,
         title: t("common:settings"),
         href: "/settings",
@@ -85,8 +96,32 @@ export function useNavigation() {
   const { t } = useTranslation();
   const staticNavigation = useMemo(() => buildStaticNavigation(t), [t]);
   const [dynamicItems, setDynamicItems] = useState<NavigationProps["addons"]>([]);
+  const [pinnedStudioApps, setPinnedStudioApps] = useState<StudioAppRecord[]>([]);
   const { hasConfiguredAddonPins, pinnedAddonIdSet, setAddonPinned, setPinnedAddonIds } =
     useAddonNavigationPins();
+
+  // Load pinned Studio apps into navigation
+  useEffect(() => {
+    let active = true;
+    const loadPinned = async () => {
+      try {
+        const all = await listStudioApps();
+        if (active) {
+          setPinnedStudioApps(all.filter((a) => a.pinnedToSidebar === 1));
+        }
+      } catch {
+        // Ignore when backend is not ready yet or offline
+      }
+    };
+    void loadPinned();
+    const unsub = subscribeStudioAppsChanged(() => {
+      void loadPinned();
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, []);
 
   // Subscribe to navigation updates from addons
   useEffect(() => {
@@ -130,9 +165,24 @@ export function useNavigation() {
     () => addons.filter((item) => !pinnedAddonIdSet.has(getAddonNavPinKey(item))),
     [addons, pinnedAddonIdSet],
   );
+  const pinnedStudioNavItems: NavLink[] = useMemo(
+    () =>
+      pinnedStudioApps.map((app) => ({
+        id: `studio-app-${app.id}`,
+        title: app.name,
+        href: `/studio/view/${app.id}`,
+        icon: <Sparkles className="size-5" />,
+        keywords: ["studio", "custom", app.name.toLowerCase()],
+      })),
+    [pinnedStudioApps],
+  );
+  const secondary = useMemo(
+    () => [...pinnedStudioNavItems, ...(staticNavigation.secondary ?? [])],
+    [pinnedStudioNavItems, staticNavigation.secondary],
+  );
   const navigation: NavigationProps = {
     primary,
-    secondary: staticNavigation.secondary,
+    secondary,
     addons,
     addonMenuItems,
     pinnedAddons,
@@ -167,6 +217,11 @@ export function isPathActive(pathname: string, href: string): boolean {
     return (
       normalizedPath === "/" || normalizedPath === "/dashboard" || normalizedPath === "/net-worth"
     );
+  }
+
+  // Keep App Studio active for builder routes only, not standalone pinned app views
+  if (normalizedHref === "/studio") {
+    return normalizedPath === "/studio" || normalizedPath.startsWith("/studio/apps/");
   }
 
   return normalizedPath === normalizedHref || normalizedPath.startsWith(`${normalizedHref}/`);

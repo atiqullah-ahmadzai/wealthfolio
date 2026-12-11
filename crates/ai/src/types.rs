@@ -998,6 +998,9 @@ pub struct SendMessageRequest {
     /// File attachments (CSV, images, PDFs).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attachments: Option<Vec<MessageAttachment>>,
+    /// Optional custom system prompt override (e.g. for App Studio generation).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub system_prompt: Option<String>,
 }
 
 /// A file attachment sent with a chat message.

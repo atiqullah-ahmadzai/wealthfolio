@@ -409,6 +409,13 @@ impl<E: AiEnvironment + 'static> ChatService<E> {
         };
 
         let thread_id = thread.id.clone();
+        if request
+            .system_prompt
+            .as_deref()
+            .is_some_and(|s| !s.trim().is_empty())
+        {
+            let _ = repo.add_tag(&thread_id, "app-studio").await;
+        }
         info!("Processing message for thread {}", thread_id);
 
         // Load previous messages for context (history)
@@ -506,6 +513,7 @@ impl<E: AiEnvironment + 'static> ChatService<E> {
         let initial_title_clone = initial_title.clone();
         let is_new_thread_clone = is_new_thread;
         let thinking_override = request.config.as_ref().and_then(|c| c.thinking);
+        let system_prompt_override = request.system_prompt.clone();
 
         // The returned stream owns this work; disconnecting drops its services.
         let producer = async move {
@@ -525,6 +533,7 @@ impl<E: AiEnvironment + 'static> ChatService<E> {
                 initial_title_clone,
                 is_new_thread_clone,
                 thinking_override,
+                system_prompt_override,
                 prior_attachment_content_unavailable,
                 working_context,
             )

@@ -133,10 +133,20 @@ async fn list_threads(
         limit: query.limit,
         search: query.search,
     };
-    let page = state
+    let mut page = state
         .ai_chat_service
         .list_threads_paginated(&request)
         .map_err(AiChatError::Ai)?;
+    let studio_thread_ids: std::collections::HashSet<String> = state
+        .studio_repository
+        .list_apps()
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|app| app.thread_id)
+        .collect();
+    page.threads.retain(|t| {
+        !t.tags.iter().any(|tag| tag == "app-studio") && !studio_thread_ids.contains(&t.id)
+    });
     Ok(Json(page))
 }
 

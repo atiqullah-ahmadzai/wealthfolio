@@ -284,7 +284,7 @@ function NavItem({ item, collapsed, className, ...props }: NavItemProps) {
       className={cn(
         buttonVariants({ variant: isActive ? "secondary" : "ghost" }),
         cn(
-          "text-foreground [&_svg]:size-5! mb-1 h-12 rounded-md transition-all duration-300 motion-reduce:transition-colors",
+          "text-foreground [&_svg]:size-5! mb-1 h-12 w-full overflow-hidden rounded-md transition-all duration-300 motion-reduce:transition-colors",
           // The selected item is a flat fill, not a raised button.
           isActive && "bg-secondary hover:bg-secondary/80 border-transparent bg-none shadow-none",
           collapsed ? "justify-center" : "justify-start",
@@ -292,11 +292,13 @@ function NavItem({ item, collapsed, className, ...props }: NavItemProps) {
         ),
       )}
     >
-      <span aria-hidden="true">{resolveNavigationIcon(item.icon, "h-5 w-5")}</span>
+      <span aria-hidden="true" className="shrink-0">
+        {resolveNavigationIcon(item.icon, "h-5 w-5")}
+      </span>
 
       <span
         className={cn({
-          "ms-2 transition-opacity delay-100 duration-300 ease-in-out": true,
+          "ms-2 min-w-0 flex-1 truncate text-start transition-opacity delay-100 duration-300 ease-in-out": true,
           "sr-only opacity-0": collapsed,
           "block opacity-100": !collapsed,
         })}

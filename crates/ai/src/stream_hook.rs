@@ -385,6 +385,14 @@ impl AgentHook for WealthfolioStreamHook {
 /// once the tail is long enough to be meaningful, and skip if the probe is
 /// all whitespace (legitimate trailing newlines shouldn't trip the guard).
 fn is_repetitive(aggregated_text: &str) -> bool {
+    // Code blocks and SEARCH/REPLACE patch blocks (App Studio JSX/Tailwind) legitimately
+    // repeat class names and table markup; skip the prose repetition guard for them.
+    if aggregated_text.matches("```").count() % 2 == 1
+        || aggregated_text.contains("<<<SEARCH")
+    {
+        return false;
+    }
+
     let total_bytes = aggregated_text.len();
     if total_bytes < REPETITION_PROBE_LEN * REPETITION_MIN_REPEATS {
         return false;

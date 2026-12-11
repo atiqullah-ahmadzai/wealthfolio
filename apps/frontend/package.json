@@ -89,6 +89,7 @@
     "recharts": "^3.10.1",
     "remark-gfm": "^4.0.1",
     "sonner": "^2.0.8",
+    "sucrase": "^3.35.1",
     "tailwind-merge": "^3.7.0",
     "tauri-plugin-mobile-share": "^0.1.2",
     "tauri-plugin-web-auth-api": "^1.0.0",

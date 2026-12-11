@@ -958,6 +958,51 @@ diesel::joinable!(budget_targets -> taxonomies (taxonomy_id));
 diesel::joinable!(budget_rollover_settings -> budget_groups (group_id));
 diesel::joinable!(budget_rollover_settings -> taxonomies (taxonomy_id));
 
+diesel::table! {
+    studio_apps (id) {
+        id -> Text,
+        name -> Text,
+        description -> Nullable<Text>,
+        layout_preset -> Nullable<Text>,
+        code -> Text,
+        layout_json -> Text,
+        thread_id -> Nullable<Text>,
+        pinned_to_sidebar -> Integer,
+        published_version -> Nullable<Text>,
+        created_at -> Text,
+        updated_at -> Text,
+    }
+}
+
+diesel::table! {
+    studio_app_versions (id) {
+        id -> Text,
+        app_id -> Text,
+        version_number -> Integer,
+        file_name -> Nullable<Text>,
+        prompt_summary -> Nullable<Text>,
+        code -> Text,
+        layout_json -> Text,
+        created_at -> Text,
+    }
+}
+
+diesel::table! {
+    studio_app_shares (id) {
+        id -> Text,
+        app_id -> Text,
+        share_token -> Text,
+        snapshot_name -> Text,
+        snapshot_description -> Nullable<Text>,
+        snapshot_code -> Text,
+        snapshot_layout_json -> Text,
+        is_active -> Integer,
+        created_at -> Text,
+    }
+}
+
+diesel::joinable!(studio_app_versions -> studio_apps (app_id));
+diesel::joinable!(studio_app_shares -> studio_apps (app_id));
 diesel::joinable!(import_account_templates -> import_templates (template_id));
 
 diesel::allow_tables_to_appear_in_same_query!(
@@ -1020,4 +1065,7 @@ diesel::allow_tables_to_appear_in_same_query!(
     personal_access_tokens,
     mcp_audit_log,
     allocation_target_constraints,
+    studio_apps,
+    studio_app_versions,
+    studio_app_shares,
 );

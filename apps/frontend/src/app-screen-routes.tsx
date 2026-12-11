@@ -51,6 +51,9 @@ import GoalsDashboardPage from "@/features/goals/pages/goals-dashboard-page";
 import GoalNewPage from "@/features/goals/pages/goal-new-page";
 import GoalDetailPage from "@/features/goals/pages/goal-detail-page";
 import GoalRetirementGuidePage from "@/features/goals/pages/goal-retirement-guide-page";
+import StudioPage from "@/features/studio/pages/studio-page";
+import SharedStudioAppPage from "@/features/studio/pages/shared-app-page";
+import StudioAppViewPage from "@/features/studio/pages/studio-app-view-page";
 
 // Old deep links carry stage/period/range params and a #cashflow anchor.
 function SpendingInsightsRedirect() {
@@ -110,6 +113,9 @@ export const AppScreenRoutes = memo(function AppScreenRoutes({ location }: AppSc
       <Route path="insights" element={<PortfolioInsightsPage />} />
       <Route path="health" element={<HealthPage />} />
       <Route path="assistant" element={<AiAssistantPage />} />
+      <Route path="studio/view/:appId" element={<StudioAppViewPage />} />
+      <Route path="studio/shared/:token" element={<SharedStudioAppPage />} />
+      <Route path="studio/*" element={<StudioPage />} />
       <Route path="connect" element={<ConnectPage />} />
       <Route path="connect/review" element={<ReviewAccountsPage />} />
       <Route path="allocation-targets" element={<Navigate to="/insights?tab=overview" replace />} />

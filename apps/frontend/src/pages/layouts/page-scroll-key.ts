@@ -3,5 +3,11 @@
  * add-on routes share one container so moving within an add-on keeps it.
  */
 export function getPageScrollKey(pathname: string): string {
-  return pathname.startsWith("/addon/") || pathname.startsWith("/addons/") ? "/addons" : pathname;
+  if (pathname.startsWith("/addon/") || pathname.startsWith("/addons/")) {
+    return "/addons";
+  }
+  if (pathname === "/studio" || pathname.startsWith("/studio/apps/")) {
+    return "/studio";
+  }
+  return pathname;
 }

@@ -11,6 +11,7 @@ import {
   type ThreadPage,
 } from "@/adapters";
 import { QueryKeys } from "@/lib/query-keys";
+import { listStudioApps } from "@/features/studio/api";
 import type { ChatMessage, ChatThread } from "../types";
 
 /** Query key for AI threads list (infinite query) */
@@ -32,20 +33,43 @@ export function useThreads(search?: string) {
     // When search is empty/undefined, use base key; otherwise include search in key
     // eslint-disable-next-line @tanstack/query/exhaustive-deps
     queryKey: normalizedSearch ? [...AI_THREADS_KEY, "search", normalizedSearch] : AI_THREADS_KEY,
-    queryFn: ({ pageParam }) =>
-      listAiThreads({
-        cursor: pageParam as string | undefined,
-        limit: DEFAULT_THREADS_LIMIT,
-        // Treat empty/whitespace as "no search" to avoid excluding untitled threads.
-        search: normalizedSearch,
-      }),
+    queryFn: async ({ pageParam }) => {
+      const [page, studioApps] = await Promise.all([
+        listAiThreads({
+          cursor: pageParam as string | undefined,
+          limit: DEFAULT_THREADS_LIMIT,
+          // Treat empty/whitespace as "no search" to avoid excluding untitled threads.
+          search: normalizedSearch,
+        }),
+        listStudioApps().catch(() => []),
+      ]);
+      const studioThreadIds = new Set(
+        studioApps.map((a) => a.threadId).filter((id): id is string => Boolean(id)),
+      );
+      return {
+        ...page,
+        threads: page.threads.filter((thread) => {
+          if (thread.tags?.includes("app-studio")) return false;
+          if (studioThreadIds.has(thread.id)) return false;
+          const title = thread.title ?? "";
+          if (
+            title.startsWith("Build a new interactive Wealthfolio app") ||
+            title.startsWith("User wants to build:") ||
+            title.startsWith("Update the existing Wealthfolio StudioApp")
+          ) {
+            return false;
+          }
+          return true;
+        }),
+      };
+    },
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     initialPageParam: undefined as string | undefined,
     // Disable automatic refetches to prevent race conditions with optimistic updates
     // Refetches only happen on explicit invalidation or manual trigger
     refetchOnWindowFocus: false,
-    refetchOnMount: false,
-    staleTime: 30000, // 30 seconds before considered stale
+    refetchOnMount: true,
+    staleTime: 0,
   });
 }
 

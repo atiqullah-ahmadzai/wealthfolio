@@ -70,6 +70,7 @@ use wealthfolio_storage_sqlite::{
     portfolio::{snapshot::SnapshotRepository, valuation::ValuationRepository},
     portfolios::PortfolioRepository,
     settings::SettingsRepository,
+    studio::StudioRepository,
     sync::{AppSyncRepository, BrokerSyncStateRepository, ImportRunRepository, PlatformRepository},
     taxonomies::TaxonomyRepository,
 };
@@ -168,6 +169,7 @@ pub struct AppState {
     >,
     pub pat_repository: Arc<PatRepository>,
     pub mcp_audit_repository: Arc<McpAuditRepository>,
+    pub studio_repository: Arc<StudioRepository>,
     pub agent_environment: Arc<dyn wealthfolio_agent_tools::AgentEnvironment>,
     /// Whether the `/mcp` endpoint is mounted (from `Config::mcp_enabled`).
     pub mcp_enabled: bool,
@@ -1093,6 +1095,15 @@ async fn initialize_profile_state(
     // Agent access: PAT auth + MCP audit trail (server-mode MCP)
     let pat_repository = Arc::new(PatRepository::new(pool.clone(), writer.clone()));
     let mcp_audit_repository = Arc::new(McpAuditRepository::new(pool.clone(), writer.clone()));
+    let studio_apps_dir = std::path::Path::new(&db_path)
+        .parent()
+        .map(|p| p.join("studio-apps"))
+        .unwrap_or_else(|| std::path::PathBuf::from("studio-apps"));
+    let studio_repository = Arc::new(StudioRepository::new(
+        pool.clone(),
+        writer.clone(),
+        studio_apps_dir,
+    ));
 
     // Device enroll service for E2EE sync
     let cloud_api_url = crate::features::cloud_api_base_url().unwrap_or_default();
@@ -1283,6 +1294,7 @@ async fn initialize_profile_state(
         allocation_worksheet_service,
         pat_repository,
         mcp_audit_repository,
+        studio_repository,
         agent_environment,
         mcp_enabled: config.mcp_enabled,
         mcp_audit_enabled: config.mcp_audit_enabled,
